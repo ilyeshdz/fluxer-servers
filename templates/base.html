@@ -27,7 +27,8 @@
         </nav>
       </div>
     </header>
-    <main class="site-main">{% block content %}{% endblock content %}</main>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <main class="site-main" id="main-content" tabindex="-1">{% block content %}{% endblock content %}</main>
     <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
       <h2 class="settings-dialog__title" id="settings-title">Appearance</h2>
       <label class="settings-dialog__field" for="appearance-setting">

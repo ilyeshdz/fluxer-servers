@@ -3,6 +3,7 @@
 
 import json
 import os
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -117,10 +118,15 @@ def fetch_listing(path, old, discovery_cache):
         member_count = details.get("member_count")
         approximate = member_count is not None
     previous = old.get("servers", {}).get(path.stem, {})
+    relative_path = path.relative_to(ROOT).as_posix()
+    created_at = git_listing_date(relative_path, added=True)
+    updated_at = git_listing_date(relative_path)
     features = details.get("features", [])
     topics = list(dict.fromkeys([*details.get("custom_tags", []), *extra.get("topics", [])]))
     return {
         "slug": path.stem,
+        "created_at": created_at,
+        "updated_at": updated_at,
         "id": guild_id,
         "name": details.get("name") or previous.get("name") or path.stem.replace("-", " ").title(),
         "description": extra.get("short_description") or details.get("description") or previous.get("description") or "",
@@ -140,6 +146,19 @@ def fetch_listing(path, old, discovery_cache):
         "website": extra.get("website"),
         "invite_expires_at": (invite or {}).get("expires_at"),
     }
+
+
+def git_listing_date(path, added=False):
+    """Return the commit date when this listing was added or last edited."""
+    args = ["git", "log", "--format=%cI", "-1"]
+    if added:
+        args.extend(["--follow", "--diff-filter=A"])
+    args.extend(["--", path])
+    try:
+        result = subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.strip() or None
 
 
 def main():

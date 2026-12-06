@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   initSettings();
   const search = document.querySelector("#server-search");
+  const sortOrder = document.querySelector("#sort-order");
   const grid = document.querySelector("#server-list");
   const detail = document.querySelector("[data-server-detail]");
   const dataUrl = document.body.dataset.serversUrl;
@@ -12,7 +13,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!response.ok) throw new Error("Directory data unavailable");
     const { servers: records } = await response.json();
     const servers = Object.values(records || {});
-    if (grid) renderDirectory(servers, grid, defaultBanner);
+    if (grid) renderDirectory(servers, grid, defaultBanner, sortOrder);
     if (detail) renderDetail(servers.find((server) => server.slug === detail.dataset.slug), detail, defaultBanner);
   } catch {
     if (grid) grid.innerHTML = '<p class="server-grid__empty">Server listings are temporarily unavailable.</p>';
@@ -48,7 +49,7 @@ function initSettings() {
   rounded.addEventListener("change", save);
 }
 
-function renderDirectory(servers, grid, defaultBanner) {
+function renderDirectory(servers, grid, defaultBanner, sortOrder) {
   const search = document.querySelector("#server-search");
   const resultCount = document.querySelector("#result-count");
   const empty = document.querySelector("#no-results");
@@ -68,8 +69,25 @@ function renderDirectory(servers, grid, defaultBanner) {
     }
   }
 
+  const params = new URLSearchParams(window.location.search);
+  search.value = params.get("q") || "";
+  sortOrder.value = ["name", "created_at", "updated_at"].includes(params.get("sort")) ? params.get("sort") : "name";
+  for (const { key, element } of filters) {
+    const requested = params.get(key);
+    if ([...element.options].some((option) => option.value === requested)) element.value = requested;
+  }
+
   const cards = servers.map((server) => makeCard(server, defaultBanner));
-  grid.replaceChildren(...cards);
+  function sortCards() {
+    const key = sortOrder.value;
+    const sorted = [...servers].sort((a, b) => {
+      if (key === "name") return a.name.localeCompare(b.name);
+      return (Date.parse(b[key] || "") || 0) - (Date.parse(a[key] || "") || 0);
+    });
+    grid.replaceChildren(...sorted.map((server) => cards[servers.indexOf(server)]));
+    updateShareUrl();
+  }
+  sortCards();
 
   function update() {
     const query = search.value.trim().toLocaleLowerCase();
@@ -83,10 +101,44 @@ function renderDirectory(servers, grid, defaultBanner) {
     resultCount.textContent = `Showing ${visible} of ${cards.length} ${cards.length === 1 ? "server" : "servers"}`;
     empty.hidden = visible > 0;
     reset.hidden = !search.value && filters.every(({ element }) => !element.value);
+    updateShareUrl();
+  }
+
+  function updateShareUrl() {
+    const next = new URL(window.location.href);
+    const values = { q: search.value.trim(), sort: sortOrder.value, ...Object.fromEntries(filters.map(({ key, element }) => [key, element.value])) };
+    for (const [key, value] of Object.entries(values)) {
+      if (value && !(key === "sort" && value === "name")) next.searchParams.set(key, value);
+      else next.searchParams.delete(key);
+    }
+    window.history.replaceState({}, "", next);
+  }
+
+  function restoreFromUrl() {
+    const current = new URLSearchParams(window.location.search);
+    search.value = current.get("q") || "";
+    sortOrder.value = ["name", "created_at", "updated_at"].includes(current.get("sort")) ? current.get("sort") : "name";
+    for (const { key, element } of filters) {
+      const requested = current.get(key);
+      element.value = [...element.options].some((option) => option.value === requested) ? requested : "";
+    }
+    sortCards();
+    update();
   }
 
   search.addEventListener("input", update);
+  sortOrder.addEventListener("change", sortCards);
   filters.forEach(({ element }) => element.addEventListener("change", update));
+  window.addEventListener("popstate", restoreFromUrl);
+  document.querySelector("#copy-search-link").addEventListener("click", async (event) => {
+    const status = document.querySelector("#copy-search-status");
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      status.textContent = "Search link copied.";
+    } catch {
+      status.textContent = "Could not copy the search link. You can copy it from the address bar.";
+    }
+  });
   reset.addEventListener("click", () => {
     search.value = "";
     filters.forEach(({ element }) => { element.value = ""; });
@@ -111,7 +163,8 @@ function makeCard(server, defaultBanner) {
   main.className = "server-card__main";
   main.href = `servers/${encodeURIComponent(server.slug)}/`;
   main.setAttribute("aria-label", `View ${server.name} details`);
-  if (server.banner || defaultBanner) main.append(image("server-card__banner", server.banner || defaultBanner, "", defaultBanner));
+  const saveData = navigator.connection?.saveData === true;
+  if (!saveData && (server.banner || defaultBanner)) main.append(image("server-card__banner", server.banner || defaultBanner, "", defaultBanner));
   const identity = document.createElement("div");
   identity.className = "server-card__identity";
   if (server.icon) identity.append(image("server-card__logo", server.icon, ""));
@@ -214,6 +267,7 @@ function image(className, src, alt, fallback = "") {
   element.src = src;
   element.alt = alt;
   element.loading = "lazy";
+  element.decoding = "async";
   if (fallback && src !== fallback) element.addEventListener("error", () => { element.src = fallback; }, { once: true });
   return element;
 }

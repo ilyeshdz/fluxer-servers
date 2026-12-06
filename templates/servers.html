@@ -4,25 +4,41 @@
 {% block content %}
 <section class="directory" aria-labelledby="directory-title">
   <h1 class="directory__title" id="directory-title">Fluxer servers</h1>
-  <label class="directory__label" for="server-search">Search</label>
-  <input class="directory__input" id="server-search" type="search" placeholder="Search servers" autocomplete="off" aria-controls="server-list">
+  <div class="directory__toolbar">
+    <label class="directory__control">
+      <span class="directory__control-label">Search</span>
+      <input class="directory__input" id="server-search" type="search" placeholder="Search servers" autocomplete="off" aria-controls="server-list">
+    </label>
+    <div class="directory__control directory__control--sort">
+      <label class="directory__control-label" for="sort-order">Sort by</label>
+      <span class="select-wrap"><select class="directory__select" id="sort-order" aria-controls="server-list">
+        <option value="name">Name</option>
+        <option value="created_at">Recently added</option>
+        <option value="updated_at">Recently updated</option>
+      </select></span>
+    </div>
+  </div>
   <fieldset class="directory__filters">
     <legend class="directory__filters-title">Filter by</legend>
     <label class="directory__filter"><span class="directory__filter-label">Category</span>
-      <span class="select-wrap"><select class="directory__select" id="category-filter"><option value="">All categories</option></select></span>
+      <span class="select-wrap"><select class="directory__select" id="category-filter" aria-controls="server-list"><option value="">All categories</option></select></span>
     </label>
     <label class="directory__filter"><span class="directory__filter-label">Topic</span>
-      <span class="select-wrap"><select class="directory__select" id="topic-filter"><option value="">All topics</option></select></span>
+      <span class="select-wrap"><select class="directory__select" id="topic-filter" aria-controls="server-list"><option value="">All topics</option></select></span>
     </label>
     <label class="directory__filter"><span class="directory__filter-label">Language</span>
-      <span class="select-wrap"><select class="directory__select" id="language-filter"><option value="">All languages</option></select></span>
+      <span class="select-wrap"><select class="directory__select" id="language-filter" aria-controls="server-list"><option value="">All languages</option></select></span>
     </label>
   </fieldset>
   <div class="directory__status">
-    <p class="directory__count" id="result-count" aria-live="polite"></p>
-    <button class="directory__reset" id="filters-reset" type="button" hidden>Clear search and filters</button>
+    <p class="directory__count" id="result-count" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="directory__actions">
+      <button class="directory__reset" id="filters-reset" type="button" hidden>Clear search and filters</button>
+      <button class="directory__reset" id="copy-search-link" type="button">Copy search link</button>
+      <span class="visually-hidden" id="copy-search-status" role="status" aria-live="polite"></span>
+    </div>
   </div>
 </section>
-<section class="server-grid" id="server-list" aria-label="Server listings" aria-live="polite"></section>
+<section class="server-grid" id="server-list" aria-label="Server listings"></section>
 <p class="directory__empty" id="no-results" hidden>No servers match. Clear your search or filters to see all servers.</p>
 {% endblock content %}

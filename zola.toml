@@ -1,0 +1,13 @@
+base_url = "https://example.org"
+title = "Fluxer Servers"
+description = "A community directory of Fluxer servers."
+default_language = "en"
+compile_sass = true
+build_search_index = false
+minify_html = true
+
+[markdown]
+render_emoji = false
+
+[extra]
+github_url = "https://github.com/ilyeshdz/fluxer-servers"

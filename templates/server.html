@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ page.slug }} — {{ config.title }}{% endblock title %}
+{% block content %}
+<article class="server-detail">
+  <p class="server-detail__back"><a href="{{ get_url(path='@/_index.md') }}">← All servers</a></p>
+  <div data-server-detail data-slug="{{ page.slug }}">
+  <p class="server-grid__empty">Loading server details…</p>
+  </div>
+</article>
+<script defer src="{{ get_url(path='site.js') }}"></script>
+{% endblock content %}

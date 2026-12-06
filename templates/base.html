@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ config.description }}">
+    <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+    <script>
+      try {
+        const preferences = JSON.parse(localStorage.getItem("fluxer-ui-preferences") || "{}");
+        document.documentElement.dataset.appearance = ["system", "light", "dark"].includes(preferences.appearance) ? preferences.appearance : "system";
+        document.documentElement.dataset.rounded = preferences.rounded ? "true" : "false";
+      } catch {
+        document.documentElement.dataset.appearance = "system";
+      }
+    </script>
+    <link rel="stylesheet" href="{{ get_url(path='site.css') }}">
+    {% block head %}{% endblock head %}
+  </head>
+  <body data-servers-url="{{ get_url(path='servers.json') }}" data-default-banner="{{ get_url(path='images/default-banner.svg') }}">
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-header__brand" href="{{ get_url(path='@/_index.md') }}">Fluxer Servers</a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a class="site-nav__link" href="{{ config.extra.github_url }}">Source</a>
+          <button class="site-nav__settings" type="button" id="settings-open">Settings</button>
+        </nav>
+      </div>
+    </header>
+    <main class="site-main">{% block content %}{% endblock content %}</main>
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <h2 class="settings-dialog__title" id="settings-title">Appearance</h2>
+      <label class="settings-dialog__field" for="appearance-setting">
+        <span>Color theme</span>
+        <span class="select-wrap select-wrap--settings">
+          <select class="settings-dialog__select" id="appearance-setting">
+            <option value="system">Follow system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </span>
+      </label>
+      <label class="settings-dialog__field" for="rounded-setting">
+        <span>Rounded corners</span>
+        <input class="settings-switch" id="rounded-setting" type="checkbox" role="switch">
+      </label>
+      <p class="settings-dialog__actions">
+        <button class="button" type="button" id="settings-close">Done</button>
+      </p>
+    </dialog>
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p class="site-footer__note">Community maintained. Listings are reviewed through pull requests.</p>
+        <a class="site-footer__link" href="{{ config.extra.github_url }}/blob/main/CONTRIBUTING.md">Contribute a server</a>
+      </div>
+    </footer>
+  </body>
+</html>
